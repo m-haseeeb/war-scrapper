@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>War Scrapper</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--bg:#0f1114;--panel:#171a1f;--line:#262b33;--text:#e7e9ec;--muted:#8a929e;--accent:#e03a3a;--yellow:#ffcd00;--green:#3ecf72}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{display:flex;align-items:center;gap:14px;padding:12px 20px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+header h1{font-size:17px;margin:0;letter-spacing:.5px}header h1 b{color:var(--accent)}
+.tabs button{background:none;border:0;color:var(--muted);font:inherit;padding:6px 10px;cursor:pointer;border-radius:6px}
+.tabs button.on{color:var(--text);background:var(--panel)}
+.sp{flex:1}.muted{color:var(--muted)}
+.btn{background:var(--accent);color:#fff;border:0;border-radius:7px;padding:8px 14px;font:inherit;font-weight:600;cursor:pointer}
+.btn.ghost{background:var(--panel);color:var(--text);border:1px solid var(--line);font-weight:500}
+.btn:disabled{opacity:.5;cursor:default}
+main{padding:18px 20px;max-width:1500px;margin:0 auto}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:16px}
+textarea,input{width:100%;background:#0b0d10;color:var(--text);border:1px solid var(--line);border-radius:7px;padding:9px;font:13px ui-monospace,Menlo,monospace}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.person h2{margin:0;font-size:16px}.person .role{color:var(--yellow);font-size:12px;text-transform:uppercase;letter-spacing:.5px}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:8px 0 4px}
+@media (max-width:1100px){.grid{grid-template-columns:repeat(3,1fr)}}
+.tile{position:relative;background:#0b0d10;border:2px solid var(--line);border-radius:8px;overflow:hidden;cursor:pointer}
+.tile.sel{border-color:var(--accent)}.tile.done{border-color:var(--green)}
+.tile video,.tile img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:#000}
+.tile .cap{padding:6px 8px;font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .badge{position:absolute;top:6px;left:6px;background:rgba(0,0,0,.75);padding:2px 7px;border-radius:5px;font-size:11px}
+.tile .chk{position:absolute;top:6px;right:6px;width:22px;height:22px;border-radius:5px;background:rgba(0,0,0,.6);border:2px solid #fff;display:grid;place-items:center;font-weight:700}
+.tile.sel .chk{background:var(--accent);border-color:var(--accent)}.tile.done .chk{background:var(--green);border-color:var(--green)}
+.kind{display:flex;align-items:center;gap:10px;margin-top:10px}.kind h3{margin:0;font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted)}
+.log{font:11.5px ui-monospace,Menlo,monospace;color:var(--muted);margin-top:6px;white-space:pre-wrap}
+.empty{color:var(--muted);font-size:12.5px;padding:14px 0}
+.pill{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11.5px;background:#222832}
+.pill.busy{background:#3b2f00;color:var(--yellow)}.pill.ok{background:#11331f;color:var(--green)}
+#toast{position:fixed;bottom:18px;right:18px;background:#222832;border:1px solid var(--line);padding:10px 14px;border-radius:8px;display:none;max-width:420px}
+.hidden{display:none}
+.libp{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.libp .tile{width:180px}
+.x{position:absolute;bottom:30px;right:6px;background:rgba(0,0,0,.7);border:0;color:#fff;border-radius:5px;cursor:pointer;font-size:11px;padding:2px 6px}
+</style></head><body>
+<header><h1>WAR <b>SCRAPPER</b></h1>
+<div class="tabs"><button data-tab="find" class="on">Find</button><button data-tab="lib">Persona library</button><button data-tab="set">Settings</button></div>
+<span class="sp"></span><span id="q" class="muted"></span>
+<button class="btn" id="dlAll" disabled>Download selected (0)</button></header>
+<main>
+<section id="tab_find">
+  <div class="panel">
+    <div class="row" style="justify-content:space-between"><b>Names</b><span class="muted" id="rules"></span></div>
+    <p class="muted" style="margin:6px 0 8px">One person per line. Optional: <code>Name | role | alias, alias</code> &nbsp;e.g. <code>Vladimir Putin | President of Russia</code></p>
+    <textarea id="names" rows="5" placeholder="Vladimir Putin | President of Russia&#10;Masoud Pezeshkian | President of Iran&#10;Pete Hegseth | Secretary of War"></textarea>
+    <div class="row" style="margin-top:10px"><button class="btn" id="add">Find 5 videos + 5 photos each</button><span class="muted" id="addRes"></span></div>
+  </div>
+  <div id="people"></div>
+</section>
+<section id="tab_lib" class="hidden"><div class="panel"><div id="libDir" class="muted"></div><div id="lib"></div></div></section>
+<section id="tab_set" class="hidden"><div class="panel">
+  <p><b>SERPER_API_KEY</b> <span class="muted">(photos; serper.dev)</span></p>
+  <input id="sKey" type="password" placeholder="paste key">
+  <p><b>Persona folder</b> <span class="muted">(point WarStudio's <code>persona_dir</code> setting to the same folder)</span></p>
+  <input id="sDir">
+  <p><b>Official YouTube channels</b> <span class="muted">(one per line; a video is used only if its channel name contains one of these)</span></p>
+  <textarea id="sCh" rows="10"></textarea>
+  <div class="row" style="margin-top:10px"><button class="btn" id="sSave">Save</button><span id="sRes" class="muted"></span></div>
+  <p class="muted" id="sVision"></p>
+</div></section>
+</main>
+<div id="toast"></div>
+<script>
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function api(u, body, method) {
+  const r = await fetch(u, body !== undefined ? {method: method || "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)} : {method: method || "GET"});
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.detail || r.statusText);
+  return d;
+}
+function toast(m, ms = 3500) { const t = $("#toast"); t.textContent = m; t.style.display = "block"; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = "none", ms); }
+const SEL = new Set();   // "slug|kind|id"
+let DATA = {people: []};
+
+$$(".tabs button").forEach(b => b.onclick = () => {
+  $$(".tabs button").forEach(x => x.classList.toggle("on", x === b));
+  ["find", "lib", "set"].forEach(t => $("#tab_" + t).classList.toggle("hidden", t !== b.dataset.tab));
+  if (b.dataset.tab === "lib") loadLib(); if (b.dataset.tab === "set") loadSet();
+});
+
+$("#add").onclick = async () => {
+  const t = $("#names").value.trim(); if (!t) return;
+  $("#add").disabled = true;
+  try { const r = await api("/api/people", {text: t}); $("#addRes").textContent = `${r.added.length} name(s) queued`; $("#names").value = ""; refresh(); }
+  catch (e) { toast(e.message); }
+  $("#add").disabled = false;
+};
+
+function fmtDate(d) { return d ? `${d.slice(0,4)}-${d.slice(4,6)}-${d.slice(6,8)}` : ""; }
+function tile(p, kind, c) {
+  const key = `${p.slug}|${kind}|${c.id}`, done = c.dl === "done", sel = SEL.has(key);
+  const st = c.dl === "queued" ? "queued…" : c.dl === "downloading" ? "downloading…" : c.dl === "error" ? "failed" : done ? "saved ✓" : "";
+  const media = kind === "video"
+    ? `<video src="/media/preview/${p.slug}/video/${c.id}" muted loop playsinline preload="metadata" onmouseenter="this.play()" onmouseleave="this.pause()"></video>`
+    : `<img src="/media/preview/${p.slug}/image/${c.id}" loading="lazy">`;
+  const cap = kind === "video" ? `${esc(c.channel)} · ${fmtDate(c.upload_date)} · at ${Math.round(c.start || 0)}s` : `${esc(c.domain)} · ${c.width || "?"}×${c.height || "?"}`;
+  return `<div class="tile ${sel ? "sel" : ""} ${done ? "done" : ""}" data-key="${key}" title="${esc(c.title)}${c.dl_error ? "\n" + esc(c.dl_error) : ""}">
+    ${media}${st ? `<span class="badge">${st}</span>` : ""}<span class="chk">${done ? "✓" : sel ? "✓" : ""}</span>
+    <div class="cap">${cap}</div></div>`;
+}
+function render() {
+  const ppl = DATA.people;
+  $("#people").innerHTML = ppl.length ? ppl.map(p => {
+    const busy = p.status === "searching" || p.status === "queued";
+    return `<div class="panel person" data-slug="${p.slug}">
+      <div class="row"><h2>${esc(p.name)}</h2><span class="role">${esc(p.role)}</span>
+        <span class="pill ${busy ? "busy" : "ok"}">${busy ? (p.busy ? "finding " + p.busy + "s…" : "queued") : "ready"}</span>
+        <span class="muted">${p.saved} saved in library</span><span class="sp"></span>
+        <button class="btn ghost" data-forget="${p.slug}">Remove from list</button></div>
+      <div class="kind"><h3>Videos (5 s, official channels, last 10 years)</h3><button class="btn ghost" data-more="${p.slug}|video" ${busy ? "disabled" : ""}>+5 more</button></div>
+      ${p.videos.length ? `<div class="grid">${p.videos.map(c => tile(p, "video", c)).join("")}</div>` : `<div class="empty">${busy ? "searching…" : "no videos found"}</div>`}
+      <div class="kind"><h3>Photos</h3><button class="btn ghost" data-more="${p.slug}|image" ${busy ? "disabled" : ""}>+5 more</button></div>
+      ${p.images.length ? `<div class="grid">${p.images.map(c => tile(p, "image", c)).join("")}</div>` : `<div class="empty">${busy ? "searching…" : "no photos found"}</div>`}
+      <div class="log">${esc(p.log.slice(-3).join("\n"))}</div></div>`;
+  }).join("") : `<div class="empty">Add names above.</div>`;
+  $$(".tile[data-key]").forEach(t => t.onclick = e => {
+    const k = t.dataset.key; if (t.classList.contains("done")) return;
+    SEL.has(k) ? SEL.delete(k) : SEL.add(k); t.classList.toggle("sel"); t.querySelector(".chk").textContent = SEL.has(k) ? "✓" : ""; updBtn();
+  });
+  $$("[data-more]").forEach(b => b.onclick = async () => { const [s, k] = b.dataset.more.split("|"); await api(`/api/people/${s}/more/${k}`, {}); refresh(); });
+  $$("[data-forget]").forEach(b => b.onclick = async () => { if (!confirm("Remove from this list? (files already in the library stay)")) return; await api(`/api/people/${b.dataset.forget}`, undefined, "DELETE"); refresh(); });
+  updBtn();
+}
+function updBtn() { $("#dlAll").textContent = `Download selected (${SEL.size})`; $("#dlAll").disabled = !SEL.size; }
+$("#dlAll").onclick = async () => {
+  const items = [...SEL].map(k => { const [slug, kind, id] = k.split("|"); return {slug, kind, id}; });
+  const r = await api("/api/download", {items}); SEL.clear(); toast(`${r.queued} download(s) queued`); refresh();
+};
+let sig = "";
+async function refresh() {
+  try {
+    DATA = await api("/api/people");
+    $("#q").textContent = DATA.queue ? `${DATA.queue} task(s) waiting` : "";
+    const s = JSON.stringify(DATA.people.map(p => [p.status, p.busy, p.saved, p.log, p.videos.map(v => v.id + v.dl), p.images.map(v => v.id + v.dl)]));
+    if (s !== sig) { sig = s; render(); }
+  } catch (e) {}
+}
+setInterval(refresh, 3000); refresh();
+
+async function loadLib() {
+  const d = await api("/api/library");
+  $("#libDir").innerHTML = `Folder: <code>${esc(d.dir)}</code>`;
+  $("#lib").innerHTML = d.people.length ? d.people.map(p => `<div style="margin-top:14px"><b>${esc(p.name)}</b> <span class="muted">${p.videos} videos · ${p.images} photos · aliases: ${esc((p.aliases || []).join(", "))}</span>
+    <div class="libp">${p.clips.map(c => `<div class="tile" title="${esc(c.title || "")}">${c.type === "video"
+      ? `<video src="/media/library/${p.slug}/${c.file}" muted loop onmouseenter="this.play()" onmouseleave="this.pause()"></video>`
+      : `<img src="/media/library/${p.slug}/${c.file}">`}<button class="x" data-rm="${p.slug}|${esc(c.file)}">delete</button><div class="cap">${esc(c.credit || "")}</div></div>`).join("")}</div></div>`).join("") : `<div class="empty">Nothing downloaded yet.</div>`;
+  $$("[data-rm]").forEach(b => b.onclick = async e => { e.stopPropagation(); if (!confirm("Delete this file from the library?")) return;
+    const [slug, file] = b.dataset.rm.split("|"); await api("/api/library/remove", {slug, file}); loadLib(); });
+}
+async function loadSet() {
+  const s = await api("/api/settings");
+  $("#sKey").placeholder = s.SERPER_API_KEY ? "current: " + s.SERPER_API_KEY : "paste key"; $("#sDir").value = s.persona_dir; $("#sCh").value = s.channels.join("\n");
+  $("#sVision").textContent = s.vision ? "Face / text checks: Apple Vision ✓" : "Face / text checks: not available on this computer (Mac only) - candidates are not face-checked";
+  $("#rules").textContent = `LOCKED: last ${s.rules.years} years · ${s.rules.clip_seconds} s clips · ${s.rules.page} + ${s.rules.page} per person`;
+}
+$("#sSave").onclick = async () => {
+  const body = {persona_dir: $("#sDir").value.trim(), channels: $("#sCh").value.split("\n").map(x => x.trim()).filter(Boolean)};
+  if ($("#sKey").value.trim()) body.SERPER_API_KEY = $("#sKey").value.trim();
+  try { await api("/api/settings", body); $("#sRes").textContent = "saved"; $("#sKey").value = ""; loadSet(); } catch (e) { $("#sRes").textContent = e.message; }
+};
+loadSet();
+</script></body></html>

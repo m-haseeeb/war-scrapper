@@ -1,0 +1,22 @@
+[project]
+name = "war-scrapper"
+version = "0.1.0"
+description = "War Scrapper: names in, a Persona library of short official video clips and photos out (for WarStudio)."
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastapi",
+    "uvicorn",
+    "httpx",
+    "pillow",
+    "yt-dlp",
+    "pyobjc-framework-Vision; sys_platform == 'darwin'",
+]
+
+[dependency-groups]
+dev = ["pytest"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
