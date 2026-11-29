@@ -10,6 +10,8 @@ dependencies = [
     "pillow",
     "yt-dlp",
     "pyobjc-framework-Vision; sys_platform == 'darwin'",
+    "rapidocr-onnxruntime>=1.4.4 ; sys_platform != 'darwin'",
+    "opencv-python-headless>=5.1.0.95 ; sys_platform != 'darwin'",
 ]
 
 [dependency-groups]

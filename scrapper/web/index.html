@@ -154,7 +154,7 @@ async function loadLib() {
 async function loadSet() {
   const s = await api("/api/settings");
   $("#sKey").placeholder = s.SERPER_API_KEY ? "current: " + s.SERPER_API_KEY : "paste key"; $("#sDir").value = s.persona_dir; $("#sCh").value = s.channels.join("\n");
-  $("#sVision").textContent = s.vision ? "Face / text checks: Apple Vision ✓" : "Face / text checks: not available on this computer (Mac only) - candidates are not face-checked";
+  $("#sVision").textContent = s.vision ? `Face / text checks: ${s.vision} ✓` : "Face / text checks: not available on this computer - candidates are not face-checked";
   $("#rules").textContent = `LOCKED: last ${s.rules.years} years · ${s.rules.clip_seconds} s clips · ${s.rules.page} + ${s.rules.page} per person`;
 }
 $("#sSave").onclick = async () => {

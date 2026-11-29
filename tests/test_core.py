@@ -127,3 +127,19 @@ def test_file_names_start_with_the_typed_name(tmp_path):
     b = library.save("Putin", "", {"kind": "image", "id": "b", "preview": str(src)})
     assert a["file"] == "images/Putin-001.jpg" and b["file"] == "images/Putin-002.jpg"
     assert library.file_prefix("Mohammed bin Salman") == "Mohammed-bin-Salman"
+
+
+def test_face_and_text_checks_work_without_apple_vision(tmp_path):
+    import sys
+    if sys.platform == "darwin":
+        return
+    import cv2
+    import numpy as np
+    from scrapper import vision
+    assert vision.available() == "OpenCV"
+    img = np.full((720, 1280, 3), 60, np.uint8)
+    cv2.putText(img, "BREAKING NEWS: PUTIN SPEAKS IN MOSCOW", (40, 650), cv2.FONT_HERSHEY_SIMPLEX, 1.6, (255, 255, 255), 4)
+    cv2.imwrite(str(tmp_path / "t.jpg"), img)
+    assert vision.text_area(tmp_path / "t.jpg") > 0.02          # a ticker is seen
+    assert vision.faces(tmp_path / "t.jpg") == []               # no face
+    assert vision.frame_score(tmp_path / "t.jpg") < 0           # -> unusable frame

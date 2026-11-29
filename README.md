@@ -3,13 +3,23 @@
 Names in → a **Persona library** of short official video clips and photos out, for
 [WarStudio](https://github.com/m-haseeeb/war-studio). The two tools are separate; they share only a folder.
 
-## Start (Mac)
+## Start
+
+**Mac**
 ```
-git clone https://github.com/m-haseeeb/war-scrapper
-cd war-scrapper
+cd ~ && git clone https://github.com/m-haseeeb/war-scrapper
 ```
-Double-click **`WarScrapper.command`** (installs `uv` / `ffmpeg` with Homebrew if missing). The app opens at
-http://127.0.0.1:8770.
+Double-click **`WarScrapper.command`** (installs `uv` / `ffmpeg` with Homebrew if missing).
+
+**Windows 10/11**
+1. Install Git once (PowerShell): `winget install --id Git.Git -e`
+2. `cd %USERPROFILE%` then `git clone https://github.com/m-haseeeb/war-scrapper`
+3. Double-click **`WarScrapper.bat`**. The first time it installs `uv` and `FFmpeg` with winget; if it says
+   so, close the window and double-click it again.
+
+The app opens at http://127.0.0.1:8770. Update later: `git pull` inside the folder.
+
+Face / ticker checks: Apple Vision on Mac; on Windows OpenCV YuNet (face, model included) + RapidOCR (text).
 
 1. **Settings** → paste `SERPER_API_KEY` (serper.dev) and choose the **Persona folder**
    (e.g. `/Users/you/war-studio/Persona`).

@@ -1,5 +1,58 @@
-"""Face and text checks (Apple Vision on a Mac; elsewhere the checks pass so the tool still works)."""
+"""Face and text checks.
+Mac: Apple Vision.  Windows / Linux: OpenCV YuNet face detector (model in scrapper/models, MIT licence) and
+RapidOCR text detection (ONNX, Apache 2.0). If neither is available the checks pass, so the tool still runs."""
+import os
+import sys
+import threading
+
+os.environ.setdefault("OPENCV_LOG_LEVEL", "ERROR")
 from pathlib import Path
+
+MODEL = Path(__file__).parent / "models" / "face_detection_yunet_2023mar.onnx"
+_cv_lock = threading.Lock()
+_ocr = [None]
+
+
+def _is_mac():
+    return sys.platform == "darwin"
+
+
+def _cv_faces(path):
+    import cv2
+    img = cv2.imread(str(path))
+    if img is None:
+        return []
+    h, w = img.shape[:2]
+    scale = 640 / max(h, w) if max(h, w) > 640 else 1.0
+    if scale != 1.0:
+        img = cv2.resize(img, (int(w * scale), int(h * scale)))
+        h, w = img.shape[:2]
+    with _cv_lock:
+        det = cv2.FaceDetectorYN.create(str(MODEL), "", (w, h), 0.7, 0.3, 50)
+        _, found = det.detect(img)
+    if found is None:
+        return []
+    return sorted((float(f[2] * f[3]) / (w * h) for f in found), reverse=True)
+
+
+def _cv_text_area(path):
+    import cv2
+    if _ocr[0] is None:
+        from rapidocr_onnxruntime import RapidOCR
+        _ocr[0] = RapidOCR()
+    img = cv2.imread(str(path))
+    if img is None:
+        return 0.0
+    h, w = img.shape[:2]
+    with _cv_lock:
+        res, _ = _ocr[0](img, use_det=True, use_cls=False, use_rec=False)
+    area = 0.0
+    for box in res or []:
+        pts = box[0] if isinstance(box, (list, tuple)) and len(box) and isinstance(box[0], (list, tuple)) \
+            and len(box[0]) == 4 and isinstance(box[0][0], (list, tuple)) else box
+        xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+        area += (max(xs) - min(xs)) * (max(ys) - min(ys)) / (w * h)
+    return area
 
 
 def _handler(path):
@@ -9,15 +62,27 @@ def _handler(path):
 
 
 def available():
+    """'Apple Vision', 'OpenCV' or '' (no checks)."""
+    if _is_mac():
+        try:
+            import Vision  # noqa: F401
+            return "Apple Vision"
+        except Exception:
+            return ""
     try:
-        import Vision  # noqa: F401
-        return True
+        import cv2  # noqa: F401
+        return "OpenCV" if MODEL.exists() else ""
     except Exception:
-        return False
+        return ""
 
 
 def faces(path):
-    """[area fraction of each face], biggest first. None when Vision is not available."""
+    """[area fraction of each face], biggest first. None when no detector is available."""
+    if not _is_mac():
+        try:
+            return _cv_faces(path) if MODEL.exists() else None
+        except Exception:
+            return None
     try:
         import Vision
         req = Vision.VNDetectFaceRectanglesRequest.alloc().init()
@@ -29,7 +94,12 @@ def faces(path):
 
 
 def text_area(path):
-    """Total area fraction covered by text (tickers, subtitles, banners). 0.0 when Vision is not available."""
+    """Total area fraction covered by text (tickers, subtitles, banners). 0.0 when no detector is available."""
+    if not _is_mac():
+        try:
+            return _cv_text_area(path)
+        except Exception:
+            return 0.0
     try:
         import Vision
         req = Vision.VNRecognizeTextRequest.alloc().init()
