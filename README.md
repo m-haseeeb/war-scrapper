@@ -37,8 +37,12 @@ http://127.0.0.1:8770.
 ```
 Persona/<person-slug>/person.json   {"name", "role", "aliases"}
 Persona/<person-slug>/clips.json    [{"file", "type": "video"|"image", "source_url", "credit", "upload_date", ...}]
-Persona/<person-slug>/videos/*.mp4  5 s, 1920x1080
-Persona/<person-slug>/images/*.jpg
+Persona/<person-slug>/videos/Putin-001.mp4  5 s, 1920x1080
+Persona/<person-slug>/images/Putin-002.jpg
+```
+File names always start with the name **as you typed it** (`Putin` -> `Putin-001.mp4`, `Vladimir Putin` ->
+`Vladimir-Putin-001.mp4`), then one running number for videos and photos.
+```
 ```
 Every file keeps its source link in `clips.json` (for credits).
 

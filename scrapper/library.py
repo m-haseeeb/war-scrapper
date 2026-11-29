@@ -5,9 +5,10 @@ Persona/
     person.json   {"name", "role", "aliases": [...], "updated"}
     clips.json    [{"file": "videos/vladimir-putin_v001.mp4", "type": "video"|"image", "source_url", "page_url",
                     "channel"/"domain", "title", "upload_date", "start", "credit", "added"}]
-    videos/  vladimir-putin_v001.mp4 ...   (5 s, 1920x1080, no sound)
-    images/  vladimir-putin_i001.jpg ...
+    videos/  Vladimir-Putin-001.mp4 ...   (5 s, 1920x1080, no sound) - file names start with the name AS TYPED
+    images/  Vladimir-Putin-002.jpg ...   (one running number for videos and photos)
 """
+import re
 import shutil
 import time
 from pathlib import Path
@@ -38,12 +39,24 @@ def clips(name):
     return read_json(person_dir(name) / "clips.json", []) or []
 
 
-def _next(d, kind, slug):
-    sub, ext, tag = ("videos", "mp4", "v") if kind == "video" else ("images", "jpg", "i")
-    n = 1
-    while (d / sub / f"{slug}_{tag}{n:03d}.{ext}").exists():
-        n += 1
-    return d / sub / f"{slug}_{tag}{n:03d}.{ext}"
+def file_prefix(name):
+    """The name exactly as you typed it, safe for a file name: 'Putin' -> 'Putin', 'Vladimir Putin' ->
+    'Vladimir-Putin'. Every file of that person starts with it (LOCKED)."""
+    p = re.sub(r"[^\w\-]+", "-", (name or "").strip(), flags=re.UNICODE).strip("-")
+    return p or "person"
+
+
+def _next(d, kind, name):
+    """<Name>-<number>.<ext>, e.g. Putin-001.mp4, Putin-002.jpg - one running number for videos and photos."""
+    sub, ext = ("videos", "mp4") if kind == "video" else ("images", "jpg")
+    pre = file_prefix(name)
+    used = set()
+    for f in list((d / "videos").glob(f"{pre}-*")) + list((d / "images").glob(f"{pre}-*")):
+        m = re.fullmatch(re.escape(pre) + r"-(\d+)", f.stem)
+        if m:
+            used.add(int(m.group(1)))
+    n = max(used, default=0) + 1
+    return d / sub / f"{pre}-{n:03d}.{ext}"
 
 
 def already(name, cand):
@@ -61,8 +74,7 @@ def save(name, role, cand):
     old = already(name, cand)
     if old:
         return old
-    slug = d.name
-    dest = _next(d, cand["kind"], slug)
+    dest = _next(d, cand["kind"], name)
     if cand["kind"] == "video":
         videos.download_clip(cand, dest)
         entry = {"type": "video", "source_url": cand["url"], "page_url": cand["url"], "channel": cand.get("channel"),

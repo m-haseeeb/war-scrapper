@@ -86,7 +86,7 @@ def test_library_save_image_and_aliases(tmp_path):
                      {"kind": "image", "id": "x1", "preview": str(src), "image_url": "u", "page_url": "p",
                       "domain": "kremlin.ru", "title": "t"})
     d = library.person_dir("Vladimir Putin")
-    assert (d / e["file"]).exists() and e["file"] == "images/vladimir-putin_i001.jpg"
+    assert (d / e["file"]).exists() and e["file"] == "images/Vladimir-Putin-001.jpg"
     pj = config.read_json(d / "person.json")
     assert "Putin" in pj["aliases"] and "Vladimir Putin" in pj["aliases"]
     again = library.save("Vladimir Putin", "", {"kind": "image", "id": "x1", "preview": str(src)})
@@ -117,3 +117,13 @@ def test_server_flow(tmp_path, monkeypatch):
     s = c.get("/api/settings").json()
     assert s["rules"] == {"years": 10, "clip_seconds": 5.0, "page": 5}
     assert (tmp_path / "Persona" / "vladimir-putin" / "person.json").exists()
+
+
+def test_file_names_start_with_the_typed_name(tmp_path):
+    from PIL import Image
+    src = tmp_path / "p.jpg"
+    Image.new("RGB", (800, 600), (120, 120, 120)).save(src)
+    a = library.save("Putin", "", {"kind": "image", "id": "a", "preview": str(src)})
+    b = library.save("Putin", "", {"kind": "image", "id": "b", "preview": str(src)})
+    assert a["file"] == "images/Putin-001.jpg" and b["file"] == "images/Putin-002.jpg"
+    assert library.file_prefix("Mohammed bin Salman") == "Mohammed-bin-Salman"
